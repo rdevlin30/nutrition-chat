@@ -48,8 +48,8 @@ const pessoais: Section = {
     { id: 'cep', type: 'cep', label: 'CEP', help: 'Preenche bairro, município e UF automaticamente.', placeholder: '00000-000' },
     { id: 'endereco', type: 'text', label: 'Endereço', mic: true },
     { id: 'bairro', type: 'text', label: 'Bairro' },
-    { id: 'municipio', type: 'text', label: 'Município' },
-    { id: 'uf', type: 'text', label: 'UF' },
+    { id: 'municipio', type: 'autocomplete', source: 'municipio', label: 'Município', placeholder: 'Comece a digitar…' },
+    { id: 'uf', type: 'autocomplete', source: 'uf', label: 'UF (estado)', placeholder: 'Comece a digitar…' },
     {
       id: 'sexo',
       type: 'chips-single',

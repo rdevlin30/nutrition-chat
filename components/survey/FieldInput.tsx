@@ -12,6 +12,8 @@ import { lookupCep } from '@/lib/utils/viacep';
 import { maskCEP, maskCPF, maskPhoneBR } from '@/lib/utils/format';
 import { ScaleControl } from '@/components/shared/ScaleControl';
 import { MicButton } from '@/components/shared/MicButton';
+import { Autocomplete } from '@/components/shared/Autocomplete';
+import { searchUF, getMunicipios, filterMunicipios } from '@/lib/utils/ibge';
 
 const t = ptBR.field;
 
@@ -100,6 +102,9 @@ export function FieldInput({ field }: { field: Field }) {
 
     case 'cep':
       return <CepInput field={field} />;
+
+    case 'autocomplete':
+      return <AutocompleteInput field={field} />;
 
     case 'decimal':
       return <DecimalInput field={field} />;
@@ -254,6 +259,64 @@ function Stepper({ field }: { field: Field }) {
         +
       </button>
     </div>
+  );
+}
+
+// --- Autocomplete (UF / município) ----------------------------------------
+function AutocompleteInput({ field }: { field: Field }) {
+  const value = (useFormStore((s) => s.answers[field.id]) as string | undefined) ?? '';
+  const setAnswer = useFormStore((s) => s.setAnswer);
+  const uf = useFormStore((s) => s.answers['uf']) as string | undefined;
+  const [municipios, setMunicipios] = useState<string[]>([]);
+
+  // Load the selected state's municipalities once (cached), for local filtering.
+  useEffect(() => {
+    if (field.source !== 'municipio') return;
+    if (!uf || uf.length < 2) {
+      setMunicipios([]);
+      return;
+    }
+    let cancelled = false;
+    getMunicipios(uf).then((list) => {
+      if (!cancelled) setMunicipios(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [field.source, uf]);
+
+  if (field.source === 'uf') {
+    return (
+      <Autocomplete
+        value={value}
+        ariaLabel={field.label}
+        placeholder={field.placeholder}
+        onChange={(v) => setAnswer(field.id, v.toUpperCase())}
+        onSelect={(item) => setAnswer(field.id, item.value)}
+        getItems={(q) => searchUF(q).map((u) => ({ value: u.sigla, label: `${u.nome} (${u.sigla})` }))}
+      />
+    );
+  }
+
+  // município
+  return (
+    <Autocomplete
+      value={value}
+      ariaLabel={field.label}
+      placeholder={uf ? field.placeholder : 'Preencha a UF primeiro'}
+      refreshKey={municipios.length}
+      onChange={(v) => setAnswer(field.id, v)}
+      getItems={(q) =>
+        municipios.length ? filterMunicipios(municipios, q).map((n) => ({ value: n, label: n })) : []
+      }
+      disabledHint={
+        !uf
+          ? 'Escolha a UF (estado) para ver sugestões — ou digite livremente.'
+          : municipios.length === 0
+            ? 'Carregando municípios…'
+            : undefined
+      }
+    />
   );
 }
 

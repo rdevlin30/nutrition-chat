@@ -29,6 +29,7 @@ export type FieldType =
   | 'slider'
   | 'stepper'
   | 'cep'
+  | 'autocomplete' // combobox backed by a data source (UF, município…)
   | 'tracker'; // a whole body-system card of 0..10 items
 
 export interface Option {
@@ -94,6 +95,8 @@ export interface Field {
   allowOther?: boolean;
 
   placeholder?: string;
+  /** Data source for `autocomplete` fields. */
+  source?: 'uf' | 'municipio';
   /** Soft wording + always offers "prefiro não responder". */
   sensitive?: boolean;
   /** Dictation available on text-like fields. */
