@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Anamnese Nutricional</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: a single centered column; one question (or chat turn) at a time,
+     sticky header for mode + progress, sticky footer for nav / input. */
+  :root {
+    --bg: #f5f3ec;
+    --surface: #ffffff;
+    --surface-2: #efece2;
+    --fg: #22271f;
+    --muted: #6a6f61;
+    --primary: #1c6b4b;
+    --primary-ink: #ffffff;
+    --accent: #d9824e;
+    --border: #e4e0d4;
+    --ring: #2aa676;
+    --danger: #b4452f;
+    --radius: 16px;
+    --display: "Bricolage Grotesque", ui-serif, Georgia, serif;
+    --body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12150f; --surface: #1b1f17; --surface-2: #252a1f;
+      --fg: #eceadf; --muted: #9ba08c; --primary: #57c194; --primary-ink: #0c130d;
+      --accent: #eca978; --border: #2c3125; --ring: #63c79b; --danger: #e98a74;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12150f; --surface: #1b1f17; --surface-2: #252a1f;
+    --fg: #eceadf; --muted: #9ba08c; --primary: #57c194; --primary-ink: #0c130d;
+    --accent: #eca978; --border: #2c3125; --ring: #63c79b; --danger: #e98a74;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; border-color: var(--border); }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--body); font-size: 16px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { min-height: 100%; display: flex; flex-direction: column; }
+  .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  button { font-family: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+
+  /* Header */
+  header {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  body::before { content:""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top,0px); background: var(--bg); z-index: 11; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 10px; max-width: 760px; margin: 0 auto; }
+  .brand { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-ctrls { display: flex; align-items: center; gap: 8px; }
+
+  .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; }
+  .seg button { border: none; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  .icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); }
+  .icon-btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 12px; font-weight: 600; border: 1.5px solid transparent; font-size: 15px; transition: background .15s, transform .05s; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--primary); color: var(--primary-ink); }
+  .btn-ghost { background: var(--surface); color: var(--fg); border-color: var(--border); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .linkish { background: none; border: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; padding: 4px 0; }
+
+  /* Inputs */
+  .input { width: 100%; min-height: 50px; padding: 12px 14px; font-size: 17px; font-family: inherit; color: var(--fg); background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; }
+  textarea.input { resize: vertical; min-height: 92px; }
+  .input:focus { outline: none; border-color: var(--ring); }
+  .input::placeholder { color: var(--muted); }
+
+  main { flex: 1; width: 100%; }
+  .wrap { max-width: 640px; margin: 0 auto; width: 100%; }
+
+  /* Focus (Typeform) */
+  .q-area { min-height: calc(100dvh - 180px); display: flex; align-items: center; padding-block: 28px; }
+  .q { width: 100%; animation: qin .34s cubic-bezier(.22,1,.36,1); }
+  @keyframes qin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .q-num { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+  .q-title { font-family: var(--display); font-weight: 600; font-size: clamp(24px, 6vw, 34px); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
+  .q-help { color: var(--muted); margin: 10px 0 0; }
+  .q-body { margin-top: 26px; }
+  .q-actions { margin-top: 26px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .enter-hint { color: var(--muted); font-size: 13px; }
+  @media (max-width: 480px) { .enter-hint { display: none; } }
+
+  /* Options */
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; min-height: 56px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); font-size: 16px; font-weight: 500; transition: border-color .12s, background .12s; }
+  .opt:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); }
+  .opt[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+  .opt .lett { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1.5px solid var(--border); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .opt[aria-pressed="true"] .lett { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+  .opt .lab { flex: 1; }
+  .opt .chk { color: var(--primary); }
+
+  .mini-hint { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; gap: 14px; }
+  .step-btn { width: 52px; height: 52px; font-size: 24px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); }
+  .step-val { flex: 1; text-align: center; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .step-val small { color: var(--muted); font-size: 16px; font-weight: 500; }
+
+  /* Scale */
+  .scale { display: flex; gap: 4px; }
+  .scale button { flex: 1 1 0; min-width: 0; max-width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 700; font-size: clamp(12px,3.2vw,15px); }
+  .scale button[data-zero] { background: var(--surface-2); }
+  .scale button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+  .scale button[disabled] { opacity: .45; }
+
+  .tracker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .tracker-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .tracker-item:first-of-type { border-top: none; }
+  .ti-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ti-row .v { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
+  .locked-note { font-size: 12px; color: var(--muted); }
+
+  /* Chips (chat tap) */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); font-weight: 500; }
+  .chip[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary); }
+
+  /* Autocomplete */
+  .ac { position: relative; }
+  .ac-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; max-height: 240px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 4px; }
+  .ac-list li { list-style: none; padding: 10px 12px; border-radius: 8px; font-size: 15px; }
+  .ac-list li[aria-selected="true"] { background: var(--surface-2); }
+
+  /* Bottom bars */
+  .footer { position: sticky; bottom: 0; z-index: 9; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .prog { height: 4px; background: var(--surface-2); }
+  .prog > div { height: 100%; background: var(--primary); transition: width .3s; }
+  .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 8px; max-width: 640px; margin: 0 auto; }
+  .foot-meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arrows { display: flex; gap: 8px; }
+  .arrow { width: 42px; height: 38px; display: grid; place-items: center; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--fg); }
+  .arrow[disabled] { opacity: .4; }
+
+  /* Chat */
+  .chat { display: flex; flex-direction: column; gap: 12px; padding-block: 16px 140px; }
+  .bubble { max-width: 86%; padding: 11px 15px; border-radius: 18px; line-height: 1.45; }
+  .bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
+  .me { align-self: flex-end; background: var(--primary); color: var(--primary-ink); border-bottom-right-radius: 5px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 8px 0; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .confirm { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .confirm .noted { font-size: 12px; color: var(--muted); }
+  .confirm .chip { font-size: 14px; min-height: 38px; }
+  .edit-link { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; background: none; border: none; align-self: flex-end; }
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .dock-row { display: flex; align-items: flex-end; gap: 8px; padding-block: 10px; max-width: 640px; margin: 0 auto; }
+  .send { width: 48px; height: 48px; flex: none; border-radius: 999px; border: none; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; }
+
+  /* Cards / screens */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .center-screen { min-height: calc(100dvh - 120px); display: flex; align-items: center; justify-content: center; padding-block: 28px; }
+  .intro h1 { font-family: var(--display); font-size: clamp(26px, 7vw, 36px); line-height: 1.1; letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+  .eyebrow { color: var(--primary); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .note { font-size: 13px; color: var(--muted); }
+  .req { color: var(--danger); }
+  .review-group h3 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+  .review-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+  .pill { font-size: 11px; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 2px 9px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Anamnese Nutricional — interactive prototype (single file).
+   Mirrors the real app's flow: Typeform-style focus mode + chat
+   mode over one shared schema, conditional logic, 0–10 tracker
+   with dedup/prefill, mock answer extraction, autosave, review.
+   Address lookup (IBGE/ViaCEP) and live voice need the backend,
+   so they are simplified here.
+   ============================================================ */
+
+/* ---------- Schema ---------- */
+var FREQ = [["nunca","Nunca"],["raramente","Raramente"],["semanal","Algumas vezes por semana"],["diario","Todo dia"]].map(function(o){return {value:o[0],label:o[1]};});
+var HOR = [["manha","Manhã"],["tarde","Tarde"],["noite","Noite"]].map(function(o){return {value:o[0],label:o[1]};});
+var FEM = { f:"sexo", in:["feminino","prefiro_nao_dizer"] };
+function opt(arr){ return arr.map(function(o){return {value:o[0],label:o[1]};}); }
+
+var SECTIONS = [
+  { id:"pessoais", title:"Sobre você", intro:"Vamos começar com o básico.", fields:[
+    { id:"nome", type:"text", label:"Como você se chama?", prompt:"Pra começar, como você se chama?", required:true },
+    { id:"dataNascimento", type:"date", label:"Data de nascimento", required:true },
+    { id:"telefone", type:"tel", label:"Telefone (WhatsApp)", required:true, placeholder:"(11) 90000-0000" },
+    { id:"email", type:"email", label:"E-mail", required:true, placeholder:"voce@email.com" },
+    { id:"cep", type:"text", label:"CEP", help:"No app completo, preenche o endereço automaticamente.", placeholder:"00000-000" },
+    { id:"endereco", type:"text", label:"Endereço" },
+    { id:"bairro", type:"text", label:"Bairro" },
+    { id:"municipio", type:"autocomplete", source:"municipio", label:"Município", placeholder:"Comece a digitar…" },
+    { id:"uf", type:"autocomplete", source:"uf", label:"UF (estado)", placeholder:"Comece a digitar…" },
+    { id:"sexo", type:"chips-single", label:"Sexo", help:"Usamos só para mostrar as perguntas certas pra você.", options:opt([["feminino","Feminino"],["masculino","Masculino"],["prefiro_nao_dizer","Prefiro não dizer"]]) },
+    { id:"estadoCivil", type:"chips-single", label:"Estado civil", options:opt([["solteiro","Solteiro(a)"],["casado","Casado(a)"],["uniao","União estável"],["divorciado","Divorciado(a)"],["viuvo","Viúvo(a)"]]) },
+    { id:"profissao", type:"text", label:"Profissão" },
+    { id:"altura", type:"stepper", label:"Altura", unit:"cm", min:100, max:230, step:1 },
+    { id:"pesoUsual", type:"decimal", label:"Peso usual", unit:"kg" },
+    { id:"pesoAtual", type:"decimal", label:"Peso atual", unit:"kg" },
+    { id:"comoConhece", type:"chips-single", label:"De onde você conhece a doutora?", allowOther:true, options:opt([["instagram","Instagram"],["indicacao","Indicação"],["google","Google"]]) }
+  ]},
+  { id:"clinica", title:"Saúde", intro:"Algumas perguntas sobre sua saúde. Pode pular o que não souber.", fields:[
+    { id:"motivo", type:"textarea", label:"O que te trouxe até aqui? Já foi em outra nutricionista? O que não funcionou?", prompt:"Me conta: o que te trouxe até a nutricionista? Se já foi em outra antes, o que não funcionou?" },
+    { id:"diabetica", type:"toggle", label:"Você tem diabetes?" },
+    { id:"usaInsulina", type:"toggle", label:"Usa insulina?", visibleIf:{ f:"diabetica", truthy:true } },
+    { id:"historicoFamiliar", type:"chips-multi", label:"Na sua família, há casos de:", options:opt([["diabetes","Diabetes"],["obesidade","Obesidade"]]) },
+    { id:"hipertensao", type:"toggle", label:"Você tem pressão alta?" },
+    { id:"tomaRemedioPressao", type:"toggle", label:"Toma remédio para a pressão?", visibleIf:{ f:"hipertensao", truthy:true } },
+    { id:"remedioPressaoQual", type:"text", label:"Qual remédio?", visibleIf:{ f:"tomaRemedioPressao", truthy:true } },
+    { id:"outrasPatologias", type:"chips-multi", label:"Tem alguma dessas condições?", allowOther:true, options:opt([["dislipidemia","Colesterol/triglicerídeos altos"],["renais","Problemas renais"],["hepaticos","Problemas no fígado"],["respiratorios","Problemas respiratórios"],["tireoide","Tireoide"],["cardiopatias","Coração"]]) },
+    { id:"pesoBem", type:"decimal", label:"Com qual peso você se sente bem?", unit:"kg" }
+  ]},
+  { id:"habitos", title:"Dia a dia e bem-estar", intro:"Como anda sua rotina e como você tem se sentido.", fields:[
+    { id:"atividadeFisica", type:"toggle", label:"Você pratica atividade física?" },
+    { id:"atividadeTipo", type:"text", label:"Qual atividade?", visibleIf:{ f:"atividadeFisica", truthy:true } },
+    { id:"atividadeFrequencia", type:"text", label:"Com que frequência?", placeholder:"ex: 4x por semana", visibleIf:{ f:"atividadeFisica", truthy:true } },
+    { id:"atividadeHorario", type:"chips-single", label:"Em que horário costuma treinar?", options:HOR, visibleIf:{ f:"atividadeFisica", truthy:true } },
+    { id:"fumante", type:"toggle", label:"Você fuma?" },
+    { id:"bebidaAlcoolica", type:"toggle", label:"Bebe bebida alcoólica?" },
+    { id:"bebidaFrequencia", type:"chips-single", label:"Com que frequência?", options:FREQ, visibleIf:{ f:"bebidaAlcoolica", truthy:true } },
+    { id:"bebidaTipo", type:"text", label:"Que tipo de bebida?", visibleIf:{ f:"bebidaAlcoolica", truthy:true } },
+    { id:"usaMedicamentos", type:"toggle", label:"Usa algum medicamento?" },
+    { id:"medicamentosQuais", type:"textarea", label:"Quais medicamentos?", visibleIf:{ f:"usaMedicamentos", truthy:true } },
+    { id:"sintomasDigestivos", type:"chips-multi", label:"Quais destes você sente com frequência?", help:"O que não marcar, entendemos que não te incomoda.", options:opt([["dorEstomago","Dor no estômago"],["gases","Gases / flatulência"],["barrigaInchada","Barriga inchada"],["saciedadeCheia","Sensação de estar muito cheia após comer"],["prisaoVentre","Prisão de ventre"],["diarreia","Diarreia"]]) },
+    { id:"barrigaInchadaHora", type:"text", label:"A barriga incha mais em que hora do dia?", visibleIf:{ f:"sintomasDigestivos", has:"barrigaInchada" } },
+    { id:"evacuacaoFrequencia", type:"stepper", label:"Quantas vezes por semana você evacua?", unit:"x/sem", min:0, max:35, step:1 },
+    { id:"fezesNormais", type:"toggle", label:"Suas fezes costumam ser normais?" },
+    { id:"insonia", type:"toggle", label:"Você tem insônia?" },
+    { id:"horasSono", type:"stepper", label:"Quantas horas você dorme por dia?", unit:"h", min:0, max:16, step:1 },
+    { id:"estadoEmocional", type:"tracker", label:"Como você tem se sentido ultimamente?", help:"De 0 (nada) a 10 (muito).", sensitive:true, items:[
+      ["ansiedade","Ansiedade"],["depressao","Tristeza / desânimo"],["estresse","Estresse"],["irritabilidade","Irritabilidade"],["humor","Mudanças de humor"],["autoestima","Baixa autoestima"]
+    ].map(function(i){return {id:i[0],label:i[1]};}) },
+    { id:"sintomasGerais", type:"chips-multi", label:"E destes, o que você costuma sentir?", options:opt([["semEnergia","Falta de energia"],["cansaco","Cansaço ao longo do dia"],["dorCabeca","Dor de cabeça frequente"],["dorArticulacoes","Dor nas articulações"],["unhaFraca","Unhas fracas"],["quedaCabelo","Queda de cabelo"],["memoriaRuim","Memória ruim"],["edema","Inchaço / retenção"]]) },
+    { id:"menstruacaoIrregular", type:"toggle", label:"Sua menstruação é irregular?", visibleIf:FEM },
+    { id:"colicas", type:"toggle", label:"Costuma ter cólicas?", visibleIf:FEM },
+    { id:"usaPilula", type:"toggle", label:"Usa pílula anticoncepcional?", visibleIf:FEM },
+    { id:"pilulaQual", type:"text", label:"Qual pílula?", visibleIf:{ all:[FEM, { f:"usaPilula", truthy:true }] } }
+  ]},
+  { id:"alimentares", title:"Alimentação", intro:"Sem julgamentos — queremos só entender sua rotina.", fields:[
+    { id:"refeicoesPorDia", type:"stepper", label:"Quantas refeições você faz por dia?", min:0, max:12, step:1 },
+    { id:"horariosMaisFome", type:"text", label:"Em quais horários você sente mais fome?" },
+    { id:"usaSuplementos", type:"toggle", label:"Usa algum suplemento?" },
+    { id:"suplementosQuais", type:"textarea", label:"Quais suplementos?", visibleIf:{ f:"usaSuplementos", truthy:true } },
+    { id:"docesSalgado", type:"chips-single", label:"Você puxa mais pra doce ou salgado?", options:opt([["doce","Doce"],["salgado","Salgado"],["ambos","Os dois"]]) },
+    { id:"alergiaAlimentar", type:"toggle", label:"Tem alergia a algum alimento?" },
+    { id:"alergiaQuais", type:"text", label:"Quais alimentos?", visibleIf:{ f:"alergiaAlimentar", truthy:true } },
+    { id:"aversoes", type:"text", label:"Algum alimento que você não gosta de jeito nenhum?" },
+    { id:"alimentosGosta", type:"textarea", label:"E os que você mais gosta?" },
+    { id:"comeSalada", type:"toggle", label:"Você come salada?" },
+    { id:"comeFrutas", type:"toggle", label:"Come frutas?" },
+    { id:"cafePorDia", type:"stepper", label:"Quantos cafés por dia?", unit:"x", min:0, max:15, step:1 },
+    { id:"refrigeranteFrequencia", type:"chips-single", label:"Com que frequência bebe refrigerante?", options:FREQ },
+    { id:"usaAdocante", type:"toggle", label:"Usa adoçante?" },
+    { id:"adocanteQual", type:"text", label:"Qual adoçante?", visibleIf:{ f:"usaAdocante", truthy:true } },
+    { id:"sucosFrequencia", type:"chips-single", label:"E sucos, com que frequência?", options:FREQ },
+    { id:"comeFora", type:"chips-single", label:"Come fora de casa com que frequência?", options:FREQ },
+    { id:"organicos", type:"toggle", label:"Costuma comprar orgânicos?" },
+    { id:"frituras", type:"stepper", label:"Quantas vezes por semana come frituras?", unit:"x/sem", min:0, max:21, step:1 },
+    { id:"restricaoAlimentar", type:"toggle", label:"Segue alguma restrição alimentar?" },
+    { id:"restricaoQual", type:"text", label:"Qual restrição?", help:"ex: vegetariana, sem glúten, sem lactose…", visibleIf:{ f:"restricaoAlimentar", truthy:true } },
+    { id:"resumoDiaAlimentar", type:"textarea", label:"Como é um dia típico seu de alimentação?", prompt:"Me conta um dia típico: café da manhã, almoço, lanches, jantar…" }
+  ]},
+  { id:"pregressa", title:"Um pouco do seu histórico", intro:"Três perguntinhas rápidas antes do último bloco.", fields:[
+    { id:"nascimento", type:"chips-single", label:"Como foi o seu nascimento?", options:opt([["cesarea","Cesárea"],["normal","Parto normal"],["naoSei","Não sei"]]) },
+    { id:"amamentacao", type:"text", label:"Você foi amamentado(a)? Até quando?" },
+    { id:"tipoSanguineo", type:"select", label:"Tipo sanguíneo", options:["A+","A-","B+","B-","AB+","AB-","O+","O-","Não sei"].map(function(v){return {value:v,label:v};}) }
+  ]}
+];
+
+/* Tracker systems (0–10). dedup locks an item to 0 when the source says "no";
+   prefill carries a 0–10 score from the emotional block. */
+function sys(id,title,items){ return { id:id, type:"tracker", label:title, items:items }; }
+function dedChip(src,val){ return { source:src, absent:{ not:{ f:src, has:val } } }; }
+function dedNo(src){ return { source:src, absent:{ f:src, isFalse:true } }; }
+var TRACKER = { id:"rastreador", title:"Rastreador de sintomas", intro:"Último bloco! Em cada parte do corpo, diga de 0 a 10 o quanto algo te incomoda.", fields:[
+  sys("tCabeca","Cabeça",[
+    {id:"dorCabeca",label:"Dor de cabeça",dedup:dedChip("sintomasGerais","dorCabeca")},
+    {id:"enxaqueca",label:"Enxaqueca"},{id:"vertigem",label:"Vertigem / tontura"},
+    {id:"dificuldadeDormir",label:"Dificuldade para dormir",dedup:dedNo("insonia")}
+  ]),
+  sys("tMente","Mente",[
+    {id:"neblina",label:"Neblina mental"},
+    {id:"memoriaRuim",label:"Memória ruim",dedup:dedChip("sintomasGerais","memoriaRuim")},
+    {id:"coordenacao",label:"Problemas de coordenação"},{id:"decisoes",label:"Dificuldade para tomar decisões"},{id:"atencao",label:"Déficit de atenção / aprendizado"}
+  ]),
+  sys("tOlhos","Olhos",[{id:"palpebras",label:"Pálpebras inchadas"},{id:"olheiras",label:"Olheiras"},{id:"saltados",label:"Olhos saltados"},{id:"visao",label:"Problemas de visão"},{id:"lacrimejar",label:"Olhos lacrimejantes / coceira"}]),
+  sys("tNariz","Nariz",[{id:"congestao",label:"Congestão nasal"},{id:"muco",label:"Excesso de muco"},{id:"corrimentoNasal",label:"Corrimento nasal"},{id:"sinus",label:"Problema nos seios da face"},{id:"espirros",label:"Espirros frequentes"}]),
+  sys("tOuvidos","Ouvidos",[{id:"coceiraOuvido",label:"Coceira no ouvido"},{id:"dorOuvido",label:"Dor de ouvido"},{id:"corrimentoOuvido",label:"Corrimento no ouvido"},{id:"zumbido",label:"Zumbido"}]),
+  sys("tBoca","Boca e garganta",[{id:"tosse",label:"Tosse crônica"},{id:"pigarro",label:"Pigarro frequente"},{id:"dorGarganta",label:"Dor de garganta"},{id:"labios",label:"Lábios inchados"},{id:"feridas",label:"Feridas na boca"}]),
+  sys("tCoracao","Coração",[{id:"irregular",label:"Batimento irregular"},{id:"rapido",label:"Batimento acelerado"},{id:"dorPeito",label:"Dor no peito"}]),
+  sys("tPulmoes","Pulmões",[{id:"congestaoPeito",label:"Congestão no peito"},{id:"asma",label:"Asma / bronquite"},{id:"folego",label:"Falta de fôlego"},{id:"respirar",label:"Dificuldade para respirar"}]),
+  sys("tPele","Pele",[{id:"acne",label:"Acne"},{id:"urticaria",label:"Urticária / pele seca"},{id:"quedaCabelo",label:"Queda de cabelo",dedup:dedChip("sintomasGerais","quedaCabelo")},{id:"calor",label:"Ataques de calor"},{id:"sudorese",label:"Sudorese excessiva"}]),
+  sys("tPeso","Peso",[{id:"naoPerde",label:"Incapacidade de perder peso"},{id:"desejo",label:"Desejo forte por certos alimentos"},{id:"excesso",label:"Excesso de peso"},{id:"insuficiente",label:"Peso insuficiente"},{id:"compulsiva",label:"Ingestão compulsiva"},{id:"retencao",label:"Retenção de líquidos"}]),
+  sys("tDigestao","Digestão",[
+    {id:"nauseas",label:"Náuseas / vômitos"},
+    {id:"diarreia",label:"Diarreia",dedup:dedChip("sintomasDigestivos","diarreia")},
+    {id:"constipacao",label:"Constipação",dedup:dedChip("sintomasDigestivos","prisaoVentre")},
+    {id:"inchaco",label:"Inchaço abdominal",dedup:dedChip("sintomasDigestivos","barrigaInchada")},
+    {id:"arrotos",label:"Arrotos / flatulência",dedup:dedChip("sintomasDigestivos","gases")},
+    {id:"azia",label:"Azia / indigestão"},
+    {id:"caibraEstomago",label:"Dor / cãibra no estômago",dedup:dedChip("sintomasDigestivos","dorEstomago")}
+  ]),
+  sys("tEmocoes","Emoções",[
+    {id:"ansiedade",label:"Ansiedade",prefill:"estadoEmocional.ansiedade"},
+    {id:"depressao",label:"Depressão",prefill:"estadoEmocional.depressao"},
+    {id:"humor",label:"Mudanças de humor",prefill:"estadoEmocional.humor"},
+    {id:"nervosismo",label:"Nervosismo"},
+    {id:"irritabilidade",label:"Irritabilidade",prefill:"estadoEmocional.irritabilidade"}
+  ]),
+  sys("tEnergia","Energia e atividade",[{id:"fadiga",label:"Fadiga",dedup:dedChip("sintomasGerais","cansaco")},{id:"letargia",label:"Letargia"},{id:"hiperatividade",label:"Hiperatividade"},{id:"inquietude",label:"Inquietude"}]),
+  sys("tArticulacoes","Articulações e músculos",[{id:"dorArticulacoes",label:"Dor nas articulações",dedup:dedChip("sintomasGerais","dorArticulacoes")},{id:"artrite",label:"Artrite"},{id:"enrijecidos",label:"Músculos enrijecidos"},{id:"doresMusculares",label:"Dores musculares"},{id:"fraqueza",label:"Fraqueza / cansaço muscular"}]),
+  sys("tOutros","Outros",[
+    {id:"infeccoes",label:"Doenças / infecções frequentes"},
+    {id:"miccao",label:"Micção frequente / urgente"},
+    {id:"genital",label:"Prurido ou corrimento genital",visibleIf:FEM},
+    {id:"pruridoAnal",label:"Prurido anal"},
+    {id:"candidiase",label:"Candidíase de repetição",visibleIf:FEM},
+    {id:"pilula",label:"Uso de pílula",visibleIf:FEM,dedup:dedNo("usaPilula")}
+  ])
+]};
+
+var ALL_SECTIONS = SECTIONS.concat([TRACKER]);
+var FIELD_BY_ID = {}; ALL_SECTIONS.forEach(function(s){ s.fields.forEach(function(f){ FIELD_BY_ID[f.id]=f; }); });
+var ORDER_IDS = ALL_SECTIONS.reduce(function(a,s){ return a.concat(s.fields.map(function(f){return f.id;})); }, []);
+var SECTION_OF = {}; ALL_SECTIONS.forEach(function(s){ s.fields.forEach(function(f){ SECTION_OF[f.id]=s; }); });
+
+var UFS = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
+
+/* ---------- State ---------- */
+var LS_KEY = "anamnese-proto";
+var S = { answers:{}, skipped:{}, mode:"focus", step:"intro", cursor:null, tts:false, ui:{} };
+try { var saved = JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(saved){ S.answers=saved.answers||{}; S.skipped=saved.skipped||{}; S.mode=saved.mode||"focus"; S.tts=!!saved.tts; if(Object.keys(S.answers).length) S.step="form"; } } catch(e){}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({answers:S.answers,skipped:S.skipped,mode:S.mode,tts:S.tts})); }catch(e){} }
+
+/* ---------- Logic helpers ---------- */
+function strip(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
+function truthyAns(v){ if(v==null||v==="") return false; if(typeof v==="boolean") return v; if(typeof v==="number") return v>0; if(Array.isArray(v)) return v.length>0; if(typeof v==="object") return Object.keys(v).some(function(k){return v[k]>0;}); return true; }
+function cond(c){ if(!c) return true; if(c.all) return c.all.every(cond); if(c.any) return c.any.some(cond); if(c.not) return !cond(c.not); var v=S.answers[c.f]; if("truthy" in c) return truthyAns(v)===c.truthy; if("eq" in c) return v===c.eq; if("in" in c) return c.in.indexOf(v)>=0; if("has" in c) return Array.isArray(v)&&v.indexOf(c.has)>=0; if("isFalse" in c) return v===false; return false; }
+function visible(f){ return !f.visibleIf || cond(f.visibleIf); }
+function orderVisible(){ return ORDER_IDS.map(function(id){return FIELD_BY_ID[id];}).filter(visible); }
+
+function effTracker(f){
+  return (f.items||[]).map(function(it){
+    var vis = it.visibleIf ? cond(it.visibleIf) : true;
+    var locked=false, prefill=null;
+    if(it.dedup && cond(it.dedup.absent)){ locked=true; prefill=0; }
+    if(!locked && it.prefill){ var p=it.prefill.split("."); var src=S.answers[p[0]]; if(src && typeof src[p[1]]==="number") prefill=src[p[1]]; }
+    return { id:it.id, label:it.label, locked:locked, prefill:prefill, visible:vis };
+  }).filter(function(x){return x.visible;});
+}
+function answered(f){
+  var v=S.answers[f.id];
+  if(f.type==="tracker"){ var items=effTracker(f); if(!items.length) return true; return items.every(function(it){ return it.locked || it.prefill!=null || (v && v[it.id]!=null); }); }
+  if(f.type==="chips-multi") return Array.isArray(v);
+  return truthyAns(v) || v===false || v===0;
+}
+function firstUnanswered(){ var o=orderVisible(); for(var i=0;i<o.length;i++){ if(!S.skipped[o[i].id] && !answered(o[i])) return o[i]; } return null; }
+function currentField(){
+  if(S.cursor && S.cursor!=="__done__"){ var f=FIELD_BY_ID[S.cursor]; if(f && visible(f)) return f; }
+  var fu=firstUnanswered(); if(fu) return fu; var o=orderVisible(); return o.length?o[0]:null;
+}
+function setAnswer(id,v){ if(v===undefined||v===""||v===null) delete S.answers[id]; else S.answers[id]=v; delete S.skipped[id];
+  if(id==="dataNascimento" && typeof v==="string"){ var d=new Date(v); if(!isNaN(d)){ var n=new Date(); var age=n.getFullYear()-d.getFullYear(); if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate())) age--; if(age>=0&&age<130) S.answers.idade=age; } }
+  save();
+}
+function toggleMulti(id,val){ var cur=(S.answers[id]||[]).slice(); var i=cur.indexOf(val); if(i>=0) cur.splice(i,1); else cur.push(val); S.answers[id]=cur; delete S.skipped[id]; save(); }
+function setTracker(fid,iid,score){ var cur=Object.assign({},S.answers[fid]||{}); cur[iid]=score; S.answers[fid]=cur; delete S.skipped[fid]; save(); }
+function nadaDisso(f){ var v={}; effTracker(f).forEach(function(it){ v[it.id]=0; }); S.answers[f.id]=v; delete S.skipped[f.id]; save(); }
+
+function nextAfter(id){ var o=orderVisible(); var i=o.findIndex(function(f){return f.id===id;}); for(var j=i+1;j<o.length;j++){ if(!answered(o[j]) && !S.skipped[o[j].id]) return o[j]; } return null; }
+function advance(fromId){ var nx=nextAfter(fromId); if(nx){ S.cursor=nx.id; render(); } else { S.step="review"; S.cursor="__done__"; render(); scrollTop(); } }
+
+/* ---------- Answer formatting ---------- */
+function fmt(f){
+  var v=S.answers[f.id]; var other=S.answers[f.id+"__other"];
+  if(f.type==="toggle") return v===true?"Sim":v===false?"Não":"—";
+  if(f.type==="chips-single"||f.type==="select"){ if(v==null) return "—"; if(v==="__other") return other||"Outra"; var o=(f.options||[]).filter(function(x){return x.value===v;})[0]; return o?o.label:v; }
+  if(f.type==="chips-multi"){ var a=v||[]; if(!a.length) return "Nenhum"; return a.map(function(x){ if(x==="__other") return other||"Outra"; var o=(f.options||[]).filter(function(y){return y.value===x;})[0]; return o?o.label:x; }).join(" · "); }
+  if(f.type==="tracker"){ var items=effTracker(f); var hits=items.map(function(it){ return {l:it.label,s: it.locked?0:(v&&v[it.id]!=null?v[it.id]:(it.prefill!=null?it.prefill:null))}; }).filter(function(x){return typeof x.s==="number"&&x.s>0;}); if(!hits.length) return "Nada disso"; return hits.map(function(x){return x.l+" "+x.s;}).join(" · "); }
+  if(["stepper","decimal","number"].indexOf(f.type)>=0){ if(v==null) return "—"; return f.unit?v+" "+f.unit:(""+v); }
+  return (v==null||v==="")?"—":(""+v);
+}
+
+/* ---------- Mock extraction (chat) ---------- */
+function candidates(f){ var kids=ORDER_IDS.map(function(id){return FIELD_BY_ID[id];}).filter(function(g){ if(g.id===f.id||!g.visibleIf) return false; var refs=[]; (function walk(c){ if(!c) return; if(c.all) c.all.forEach(walk); else if(c.any) c.any.forEach(walk); else if(c.not) walk(c.not); else if(c.f) refs.push(c.f); })(g.visibleIf); return refs.indexOf(f.id)>=0; }); return [f].concat(kids); }
+function matchChoice(f,nReply){ if(!f.options) return null; var m=f.options.filter(function(o){ return nReply.indexOf(strip(o.label))>=0 || nReply.indexOf(strip(o.value))>=0; }); if(!m.length) return null; return f.type==="chips-multi"?m.map(function(x){return x.value;}):m[0].value; }
+function extract(reply, current){
+  var nReply=strip(reply); var out={}; var fields=candidates(current);
+  // current
+  var c=fields[0], v=null;
+  if(c.type==="toggle"){ if(/\b(nao|nunca|jamais|nenhum|negativo)\b/.test(nReply)) v=false; else if(/\b(sim|claro|tenho|uso|bebo|fumo|faco|treino|pratico)\b/.test(nReply)) v=true; }
+  else if(["chips-single","select","chips-multi"].indexOf(c.type)>=0){ v=matchChoice(c,nReply); }
+  else if(["stepper","number","decimal"].indexOf(c.type)>=0){ var mm=nReply.match(/-?\d+(?:[.,]\d+)?/); if(mm) v=parseFloat(mm[0].replace(",",".")); }
+  else v=reply.trim();
+  if(v!=null && v!=="") out[c.id]=v;
+  // candidate choices + frequency
+  for(var i=1;i<fields.length;i++){ var g=fields[i], gv=null;
+    if(["chips-single","select","chips-multi"].indexOf(g.type)>=0) gv=matchChoice(g,nReply);
+    else if(/freq/i.test(g.id)||/frequ/.test(strip(g.label))){ var fm=nReply.match(/\d+\s*x(?:\s*(?:por|\/)?\s*semana)?/); if(fm) gv=fm[0]; }
+    if(gv!=null && gv!=="") out[g.id]=gv;
+  }
+  return out;
+}
+
+/* ---------- Rendering ---------- */
+var app = document.getElementById("app");
+function el(tag, attrs, kids){ var e=document.createElement(tag); if(attrs) for(var k in attrs){ if(k==="class") e.className=attrs[k]; else if(k==="html") e.innerHTML=attrs[k]; else if(k==="text") e.textContent=attrs[k]; else if(k.slice(0,2)==="on") e.addEventListener(k.slice(2).toLowerCase(), attrs[k]); else if(attrs[k]!=null && attrs[k]!==false) e.setAttribute(k, attrs[k]===true?"":attrs[k]); } if(kids) [].concat(kids).forEach(function(c){ if(c==null||c===false) return; e.appendChild(typeof c==="string"?document.createTextNode(c):c); }); return e; }
+function scrollTop(){ try{ window.scrollTo({top:0}); }catch(e){} }
+function speak(t){ if(!S.tts||!("speechSynthesis" in window)||!t) return; try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang="pt-BR"; speechSynthesis.speak(u); }catch(e){} }
+
+function iconArrowRight(){ return el("span",{html:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}); }
+
+function header(showCtrls){
+  var brand = el("div",{class:"brand",text:"Anamnese nutricional"});
+  var right = el("div",{class:"head-ctrls"});
+  if(showCtrls){
+    var seg = el("div",{class:"seg", role:"group", "aria-label":"Modo"});
+    ["focus","chat"].forEach(function(m){ seg.appendChild(el("button",{"aria-pressed":S.mode===m, onClick:function(){ S.mode=m; save(); render(); }, text: m==="focus"?"Formulário":"Conversa"})); });
+    right.appendChild(seg);
+    if("speechSynthesis" in window){
+      right.appendChild(el("button",{class:"icon-btn","aria-pressed":S.tts,title:"Ler em voz alta",onClick:function(){ S.tts=!S.tts; if(!S.tts&&"speechSynthesis" in window) speechSynthesis.cancel(); save(); render(); },
+        html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>'+(S.tts?'<path d="M16 8.5a4 4 0 0 1 0 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>':'')+'</svg>'}));
+    }
+  }
+  return el("header",{},[ el("div",{class:"head-row gutter"},[brand,right]) ]);
+}
+
+/* letters a,b,c for options */
+function lett(i){ return String.fromCharCode(65+i); }
+
+/* Build options list for a field (focus+chat share) */
+function fieldOptions(f){
+  if(f.type==="toggle") return [{value:true,label:"Sim"},{value:false,label:"Não"}];
+  var base=(f.options||[]).slice();
+  if(f.allowOther) base.push({value:"__other",label:"Outra"});
+  return base;
+}
+
+/* ---- Autocomplete control (UF static / Município via IBGE) ---- */
+var MUNI={};
+function getMunicipios(uf,cb){ uf=(uf||"").toUpperCase(); if(!uf){ cb([]); return; } if(MUNI[uf]){ cb(MUNI[uf]); return; }
+  fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/"+uf+"/municipios").then(function(r){ return r.ok?r.json():[]; }).then(function(d){ var names=(d||[]).map(function(m){return m.nome;}).sort(function(a,b){return a.localeCompare(b,"pt-BR");}); MUNI[uf]=names; cb(names); }).catch(function(){ cb([]); });
+}
+function autoControl(f){
+  var wrap=el("div",{class:"ac"});
+  var input=el("input",{class:"input",id:"ac-"+f.id,value:S.answers[f.id]||"",placeholder:(f.source==="municipio"&&!S.answers.uf?"Preencha a UF primeiro":(f.placeholder||"")),autocomplete:"off","aria-label":f.label});
+  var list=el("ul",{class:"ac-list",role:"listbox",hidden:true});
+  function choose(val){ setAnswer(f.id,val); list.hidden=true; render(); }
+  function show(items){ list.innerHTML=""; if(!items.length){ list.hidden=true; return; } items.slice(0,8).forEach(function(it){ var li=el("li",{role:"option",text:it.label}); li.addEventListener("mousedown",function(e){ e.preventDefault(); choose(it.value); }); list.appendChild(li); }); list.hidden=false; }
+  function getItems(q){
+    if(f.source==="uf"){ var s=strip(q); show(UFS.filter(function(u){ return !s||strip(u[1]).indexOf(s)>=0||strip(u[0]).indexOf(s)>=0; }).map(function(u){ return {value:u[0],label:u[1]+" ("+u[0]+")"}; })); return; }
+    getMunicipios(S.answers.uf,function(all){ var s=strip(q); show(all.filter(function(n){ return !s||strip(n).indexOf(s)>=0; }).map(function(n){ return {value:n,label:n}; })); });
+  }
+  input.addEventListener("input",function(){ setAnswerSilent(f.id, f.source==="uf"?input.value.toUpperCase():input.value); getItems(input.value); });
+  input.addEventListener("focus",function(){ getItems(input.value); });
+  input.addEventListener("blur",function(){ setTimeout(function(){ list.hidden=true; },150); });
+  wrap.appendChild(input); wrap.appendChild(list); return wrap;
+}
+function setAnswerSilent(id,v){ if(v===""||v==null) delete S.answers[id]; else S.answers[id]=v; delete S.skipped[id]; save(); }
+
+/* ---- CEP with ViaCEP autofill ---- */
+function cepControl(f){
+  var inp=el("input",{class:"input",id:"in-"+f.id,type:"text",inputmode:"numeric",placeholder:f.placeholder||"",value:S.answers[f.id]||"","aria-label":f.label});
+  var note=el("p",{class:"note",style:"margin-top:6px",text:""});
+  inp.addEventListener("input",function(e){ var d=e.target.value.replace(/\D/g,"").slice(0,8); var masked=d.length>5?d.slice(0,5)+"-"+d.slice(5):d; e.target.value=masked; setAnswerSilent("cep",masked);
+    if(d.length===8){ note.textContent="Buscando endereço…"; fetch("https://viacep.com.br/ws/"+d+"/json/").then(function(r){ return r.json(); }).then(function(data){ if(data&&!data.erro){ if(data.logradouro) S.answers.endereco=data.logradouro; if(data.bairro) S.answers.bairro=data.bairro; if(data.localidade) S.answers.municipio=data.localidade; if(data.uf) S.answers.uf=data.uf; save(); render(); } else note.textContent="CEP não encontrado — preencha manualmente."; }).catch(function(){ note.textContent="Não consegui buscar agora."; }); }
+  });
+  return el("div",{},[inp,note]);
+}
+
+/* ---- Voice dictation (Web Speech) ---- */
+function supportsSR(){ return !!(window.SpeechRecognition||window.webkitSpeechRecognition); }
+function micForField(f){
+  if(!supportsSR()) return null;
+  var btn=el("button",{type:"button",class:"btn btn-ghost",style:"min-height:40px;padding:0 14px;margin-top:8px;font-size:14px"});
+  var listening=false, rec=null;
+  function lab(){ btn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="margin-right:4px"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+(listening?"Ouvindo…":"Ditar"); btn.style.borderColor=listening?"var(--primary)":"var(--border)"; btn.style.color=listening?"var(--primary)":"var(--fg)"; }
+  lab();
+  btn.addEventListener("click",function(){
+    if(listening){ if(rec) rec.stop(); return; }
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition; rec=new SR(); rec.lang="pt-BR"; rec.interimResults=true;
+    var base=S.answers[f.id]||"", finalText="";
+    rec.onresult=function(e){ var interim=""; for(var i=e.resultIndex;i<e.results.length;i++){ var r=e.results[i]; if(r.isFinal) finalText+=r[0].transcript; else interim+=r[0].transcript; } var elt=document.getElementById("in-"+f.id); if(elt) elt.value=(base?base+" ":"")+finalText+interim; };
+    rec.onend=function(){ listening=false; lab(); var t=finalText.trim(); if(t){ setAnswer(f.id,(base?base+" ":"")+t); render(); } };
+    rec.onerror=function(){ listening=false; lab(); };
+    try{ rec.start(); listening=true; lab(); }catch(err){ listening=false; lab(); }
+  });
+  return btn;
+}
+
+function micForDraft(){
+  if(!supportsSR()) return null;
+  var btn=el("button",{type:"button",class:"send",style:"background:var(--surface);color:var(--fg);border:1.5px solid var(--border)","aria-label":"Falar"});
+  var listening=false, rec=null;
+  function lab(){ btn.innerHTML = listening ? '<span style="width:12px;height:12px;background:var(--danger);border-radius:3px;display:inline-block"></span>' : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'; btn.style.borderColor=listening?"var(--primary)":"var(--border)"; }
+  lab();
+  btn.addEventListener("click",function(){
+    if(listening){ if(rec) rec.stop(); return; }
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition; rec=new SR(); rec.lang="pt-BR"; rec.interimResults=true;
+    var base=chatDraft||"", finalText="";
+    rec.onresult=function(e){ var interim=""; for(var i=e.resultIndex;i<e.results.length;i++){ var r=e.results[i]; if(r.isFinal) finalText+=r[0].transcript; else interim+=r[0].transcript; } var ti=document.getElementById("chat-input"); if(ti) ti.value=(base?base+" ":"")+finalText+interim; };
+    rec.onend=function(){ listening=false; lab(); var t=finalText.trim(); if(t){ chatDraft=(base?base+" ":"")+t; var ti=document.getElementById("chat-input"); if(ti) ti.value=chatDraft; } };
+    rec.onerror=function(){ listening=false; lab(); };
+    try{ rec.start(); listening=true; lab(); }catch(err){ listening=false; lab(); }
+  });
+  return btn;
+}
+
+/* ---- Scale (0–10) ---- */
+function scaleControl(label,value,disabled,onPick){
+  var row=el("div",{class:"scale",role:"radiogroup","aria-label":label});
+  for(var n=0;n<=10;n++){ (function(n){ var b=el("button",{type:"button",role:"radio","aria-checked":value===n,"aria-label":""+n,disabled:disabled?true:false,text:""+n}); if(n===0) b.setAttribute("data-zero",""); if(!disabled) b.addEventListener("click",function(){ onPick(n); }); row.appendChild(b); })(n); }
+  return row;
+}
+
+/* ---- Tracker card ---- */
+function trackerControl(f){
+  var items=effTracker(f); var v=S.answers[f.id]||{};
+  var total=items.reduce(function(a,it){ var s=it.locked?0:(v[it.id]!=null?v[it.id]:(it.prefill!=null?it.prefill:0)); return a+(typeof s==="number"?s:0); },0);
+  var head=el("div",{class:"tracker-head"},[
+    el("button",{class:"btn btn-ghost",style:"min-height:40px;padding:0 14px;font-size:14px",onClick:function(){ nadaDisso(f); render(); },text:"Nada disso"}),
+    el("div",{class:"note",html:'Total: <strong style="color:var(--fg)">'+total+'</strong>'})
+  ]);
+  var wrap=el("div",{},[head]);
+  items.forEach(function(it){ var cur= it.locked?0:(v[it.id]!=null?v[it.id]:(it.prefill!=null?it.prefill:null));
+    var item=el("div",{class:"tracker-item"},[
+      el("div",{class:"ti-row"},[ el("span",{text:it.label}), el("span",{class:"v",text: it.locked?"0":(cur==null?"—":""+cur)}) ]),
+      scaleControl(it.label, cur, it.locked, function(n){ setTracker(f.id,it.id,n); render(); }),
+      it.locked?el("span",{class:"locked-note",text:"Você já disse que isso não te incomoda."}):null
+    ]);
+    wrap.appendChild(item);
+  });
+  wrap.appendChild(el("p",{class:"note",style:"margin-top:8px",text:"0 = nada · 10 = muito"}));
+  return wrap;
+}
+
+/* ---- Generic input control (text-ish) ---- */
+function inputControl(f){
+  if(f.id==="cep") return cepControl(f);
+  if(f.type==="autocomplete") return autoControl(f);
+  if(f.type==="stepper") return stepperControl(f);
+  if(f.type==="tracker") return trackerControl(f);
+  if(f.type==="select"){ var sel=el("select",{class:"input",id:"in-"+f.id,"aria-label":f.label,onChange:function(e){ setAnswer(f.id,e.target.value||undefined); advanceIfChat(f); }}); sel.appendChild(el("option",{value:"",text:"—"})); (f.options||[]).forEach(function(o){ var op=el("option",{value:o.value,text:o.label}); if(S.answers[f.id]===o.value) op.selected=true; sel.appendChild(op); }); return sel; }
+  if(f.type==="textarea"){ var ta=el("textarea",{class:"input",id:"in-"+f.id,rows:4,placeholder:f.placeholder||"Escreva aqui…","aria-label":f.label,onInput:function(e){ setAnswerSilent(f.id,e.target.value); }},[S.answers[f.id]||""]); var m1=micForField(f); return m1?el("div",{},[ta,m1]):ta; }
+  var im = f.type==="email"?"email":(f.type==="tel"?"tel":(f.type==="decimal"?"decimal":"text"));
+  var inp=el("input",{class:"input",id:"in-"+f.id,type:(f.type==="date"?"date":(f.type==="email"?"email":"text")),inputmode:im,placeholder:f.placeholder||"Escreva aqui…",value:S.answers[f.id]!=null?S.answers[f.id]:"","aria-label":f.label});
+  inp.addEventListener("input",function(e){ var val=e.target.value; if(f.type==="decimal"){ var n=parseFloat(val.replace(/\./g,"").replace(",",".")); setAnswerSilent(f.id, isFinite(n)?n:undefined); } else setAnswerSilent(f.id,val); });
+  if(f.type==="decimal" && f.unit){ return el("div",{style:"display:flex;align-items:center;gap:10px"},[inp, el("span",{class:"note",text:f.unit})]); }
+  if(f.type==="text"){ var m2=micForField(f); if(m2) return el("div",{},[inp,m2]); }
+  return inp;
+}
+function stepperControl(f){
+  var v=S.answers[f.id]; var min=f.min!=null?f.min:0, max=f.max!=null?f.max:999, step=f.step||1;
+  function set(n){ setAnswer(f.id, Math.max(min,Math.min(max,n))); render(); }
+  return el("div",{class:"stepper"},[
+    el("button",{class:"step-btn","aria-label":"Diminuir",onClick:function(){ set((v==null?min:v)-step); },text:"−"}),
+    el("div",{class:"step-val",html:(v==null?"—":v)+(f.unit&&v!=null?' <small>'+f.unit+'</small>':"")}),
+    el("button",{class:"step-btn","aria-label":"Aumentar",onClick:function(){ set((v==null?min-step:v)+step); },text:"+"})
+  ]);
+}
+function advanceIfChat(f){ if(S.mode==="chat") { render(); } }
+
+/* ===== FOCUS MODE ===== */
+function renderFocus(){
+  var cur=currentField();
+  if(!cur){ S.step="review"; return renderReview(); }
+  var o=orderVisible(); var idx=o.findIndex(function(f){return f.id===cur.id;});
+  S.cursor=cur.id;
+  var opts = (["toggle","chips-single","radio","select"].indexOf(cur.type)>=0) ? fieldOptions(cur) : null;
+  var isMulti = cur.type==="chips-multi";
+  var isChoice = !!opts;
+  var canAdv = !cur.required || answered(cur);
+
+  var body;
+  if(isChoice || isMulti){
+    var list=el("div",{class:"opts"});
+    if(isMulti){ list.appendChild(el("p",{class:"mini-hint",text:"Pode escolher mais de uma"})); opts=fieldOptions(cur); }
+    opts.forEach(function(op,i){
+      var selected = isMulti ? (S.answers[cur.id]||[]).indexOf(""+op.value)>=0 : S.answers[cur.id]===op.value;
+      var b=el("button",{class:"opt","aria-pressed":selected,onClick:function(){
+        if(isMulti){ toggleMulti(cur.id,""+op.value); render(); }
+        else { if(op.value==="__other"){ setAnswer(cur.id,"__other"); render(); } else { setAnswer(cur.id, op.value); setTimeout(function(){ advance(cur.id); },160); } }
+      }},[ el("span",{class:"lett",text:lett(i)}), el("span",{class:"lab",text:op.label}), selected?el("span",{class:"chk",html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'}):null ]);
+      list.appendChild(b);
+    });
+    if(cur.allowOther && (isMulti?(S.answers[cur.id]||[]).indexOf("__other")>=0:S.answers[cur.id]==="__other")){
+      list.appendChild(el("input",{class:"input",style:"margin-top:4px",placeholder:"Qual?",value:S.answers[cur.id+"__other"]||"",onInput:function(e){ setAnswerSilent(cur.id+"__other",e.target.value); }}));
+    }
+    body=list;
+  } else {
+    body=inputControl(cur);
+  }
+
+  var actions=el("div",{class:"q-actions"});
+  if(!isChoice){ actions.appendChild(el("button",{class:"btn btn-primary",disabled:!canAdv,onClick:function(){ advance(cur.id); },html:'OK <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="margin-left:2px"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'})); actions.appendChild(el("span",{class:"enter-hint",text:"pressione Enter ↵"})); }
+  if(!cur.required){ actions.appendChild(el("button",{class:"linkish",onClick:function(){ S.skipped[cur.id]=true; save(); advance(cur.id); },text: cur.sensitive?"Prefiro não responder":"Pular"})); }
+
+  var qnode=el("div",{class:"q"},[
+    el("div",{class:"q-num"},[ ""+(idx+1), iconArrowRight() ]),
+    el("h2",{class:"q-title"},[ cur.label, cur.required?el("span",{class:"req",html:" *"}):null ]),
+    cur.help?el("p",{class:"q-help",text:cur.help}):null,
+    el("div",{class:"q-body"},[body]),
+    actions
+  ]);
+
+  var pct = o.length>1 ? Math.round(idx/(o.length-1)*100) : 0;
+  var footer=el("div",{class:"footer"},[
+    el("div",{class:"prog"},[ el("div",{style:"width:"+Math.max(3,pct)+"%"}) ]),
+    el("div",{class:"foot-row gutter"},[
+      el("div",{class:"foot-meta",text:(SECTION_OF[cur.id].title)+" · "+(idx+1)+"/"+o.length}),
+      el("div",{class:"arrows"},[
+        el("button",{class:"arrow","aria-label":"Pergunta anterior",disabled:idx<=0,onClick:function(){ if(idx>0){ S.cursor=o[idx-1].id; render(); } }, html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}),
+        el("button",{class:"arrow","aria-label":"Próxima",disabled:!canAdv,onClick:function(){ advance(cur.id); }, html:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'})
+      ])
+    ])
+  ]);
+
+  var main=el("main",{},[ el("div",{class:"wrap gutter"},[ el("div",{class:"q-area"},[qnode]) ]) ]);
+  mount([header(true), main, footer]);
+  speak(cur.prompt||cur.label);
+  if(!isChoice){ var fi=document.querySelector(".q-body input, .q-body textarea"); if(fi && cur.type!=="date") setTimeout(function(){ try{ fi.focus({preventScroll:true}); }catch(e){} },60); }
+}
+
+/* ===== CHAT MODE ===== */
+var chatDraft="";
+function renderChat(){
+  var cur=currentField();
+  var o=orderVisible();
+  var idx=cur?o.findIndex(function(f){return f.id===cur.id;}):o.length;
+  if(cur) S.cursor=cur.id;
+  var past=idx<0?o:o.slice(0,idx);
+
+  var chat=el("div",{class:"chat"});
+  chat.appendChild(el("div",{class:"bubble bot",text:"Oi! Vou te fazer algumas perguntas, uma de cada vez. Pode responder digitando ou tocando. 💚"}));
+  var seen={};
+  past.forEach(function(f){
+    var sec=SECTION_OF[f.id]; if(sec && !seen[sec.id]){ seen[sec.id]=true; chat.appendChild(el("div",{class:"divider",text:sec.title})); }
+    chat.appendChild(el("div",{class:"bubble bot",text:f.prompt||f.label}));
+    var ans=answered(f)?fmt(f):"Preferi pular essa.";
+    chat.appendChild(el("div",{class:"bubble me",text:ans}));
+    chat.appendChild(el("button",{class:"edit-link",onClick:function(){ S.cursor=f.id; render(); scrollTop(); },text:"editar"}));
+    if(S.ui.justFilled && S.ui.justFilled.anchor===f.id && S.ui.justFilled.ids.length>1){
+      var cw=el("div",{class:"confirm"},[ el("span",{class:"noted",text:"Anotei 👇"}) ]);
+      var chips=el("div",{class:"chips",style:"justify-content:flex-end"});
+      S.ui.justFilled.ids.forEach(function(id){ var ff=FIELD_BY_ID[id]; if(!ff) return; chips.appendChild(el("button",{class:"chip",onClick:function(){ S.cursor=id; render(); scrollTop(); },html:'<span style="color:var(--muted)">'+ff.label+':</span>&nbsp;'+fmt(ff)+' ✓'})); });
+      cw.appendChild(chips); chat.appendChild(cw);
+    }
+  });
+
+  if(cur){
+    var sec=SECTION_OF[cur.id]; if(sec && !seen[sec.id]){ seen[sec.id]=true; chat.appendChild(el("div",{class:"divider",text:sec.title})); }
+    chat.appendChild(el("div",{class:"bubble bot",text:cur.prompt||cur.label}));
+    // inline quick controls
+    var controls=el("div",{style:"align-self:flex-start;width:100%;max-width:520px"});
+    if(cur.type==="toggle"){ var row=el("div",{class:"chips"}); [["Sim",true],["Não",false]].forEach(function(p){ row.appendChild(el("button",{class:"chip",onClick:function(){ setAnswer(cur.id,p[1]); S.ui.justFilled=null; advance(cur.id); }},[p[0]])); }); controls.appendChild(row); }
+    else if(["chips-single","select","radio"].indexOf(cur.type)>=0){ var r2=el("div",{class:"chips"}); fieldOptions(cur).forEach(function(op){ r2.appendChild(el("button",{class:"chip",onClick:function(){ setAnswer(cur.id,op.value); S.ui.justFilled=null; advance(cur.id); }},[op.label])); }); controls.appendChild(r2); }
+    else if(cur.type==="chips-multi"){ var r3=el("div",{class:"chips"}); fieldOptions(cur).forEach(function(op){ var sel=(S.answers[cur.id]||[]).indexOf(op.value)>=0; r3.appendChild(el("button",{class:"chip","aria-pressed":sel,onClick:function(){ toggleMulti(cur.id,op.value); render(); }},[op.label])); }); controls.appendChild(r3); controls.appendChild(el("button",{class:"btn btn-primary",style:"margin-top:10px",onClick:function(){ if(S.answers[cur.id]===undefined) S.answers[cur.id]=[]; save(); advance(cur.id); },text:"Continuar"})); }
+    else if(["stepper","tracker","cep","date","decimal","number","autocomplete"].indexOf(cur.type)>=0){ controls.appendChild(el("div",{class:"card",style:"padding:14px"},[inputControl(cur)])); controls.appendChild(el("button",{class:"btn btn-primary",style:"margin-top:10px",onClick:function(){ advance(cur.id); },text:"Continuar"})); }
+    if(!cur.required){ controls.appendChild(el("div",{},[ el("button",{class:"linkish",onClick:function(){ S.skipped[cur.id]=true; save(); advance(cur.id); },text: cur.sensitive?"Prefiro não responder":"Pular"}) ])); }
+    chat.appendChild(controls);
+  } else {
+    chat.appendChild(el("div",{class:"card",style:"padding:22px;text-align:center;align-self:center;max-width:420px"},[
+      el("p",{style:"font-size:28px;margin:0 0 4px",text:"🌿"}),
+      el("h3",{style:"font-family:var(--display);margin:0 0 12px",text:"Terminamos!"}),
+      el("button",{class:"btn btn-primary",style:"width:100%",onClick:function(){ S.step="review"; render(); scrollTop(); },text:"Revisar respostas"})
+    ]));
+  }
+
+  var dock = cur ? el("div",{class:"dock"},[ el("div",{class:"dock-row gutter"},[
+    (function(){ var ta=el("textarea",{class:"input",id:"chat-input",rows:1,style:"resize:none;min-height:48px;max-height:120px",placeholder:"Escreva sua resposta…","aria-label":"Sua resposta"},[chatDraft]);
+      ta.addEventListener("input",function(e){ chatDraft=e.target.value; });
+      ta.addEventListener("keydown",function(e){ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendChat(cur); } });
+      return ta; })(),
+    micForDraft(),
+    el("button",{class:"send","aria-label":"Enviar",onClick:function(){ sendChat(cur); },html:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 12l15-7-7 15-2-6-6-2z" fill="currentColor"/></svg>'})
+  ]) ]) : null;
+
+  var main=el("main",{},[ el("div",{class:"wrap gutter"},[chat]) ]);
+  mount([header(true), main, dock]);
+  if(cur) speak(cur.prompt||cur.label);
+  var sa=document.querySelector(".chat"); if(sa) window.scrollTo({top:document.body.scrollHeight});
+}
+function sendChat(cur){
+  var text=(chatDraft||"").trim(); if(!cur||!text) return;
+  var vals=extract(text,cur);
+  Object.keys(vals).forEach(function(id){ setAnswer(id, vals[id]); });
+  var freeText=["text","textarea","tel","cep","date","email"].indexOf(cur.type)>=0;
+  if(!answered(cur) && freeText){ setAnswer(cur.id,text); vals[cur.id]=text; }
+  var ids=Object.keys(vals);
+  S.ui.justFilled = ids.length?{anchor:cur.id, ids:ids}:null;
+  chatDraft="";
+  if(answered(cur)) advance(cur.id); else render();
+}
+
+/* ===== INTRO / REVIEW / DONE ===== */
+function renderIntro(){
+  var main=el("main",{},[ el("div",{class:"wrap gutter"},[ el("div",{class:"center-screen"},[
+    el("div",{class:"card intro",style:"padding:26px"},[
+      el("p",{class:"eyebrow",text:"Anamnese nutricional"}),
+      el("h1",{text:"Antes de começar"}),
+      el("p",{style:"color:var(--muted);margin:0 0 20px",text:"Essas respostas ajudam a nutricionista a preparar sua primeira consulta. Você pode responder digitando ou tocando — e trocar entre formulário e conversa quando quiser, sem perder nada."}),
+      el("button",{class:"btn btn-primary",style:"width:100%",onClick:function(){ var fu=firstUnanswered(); S.cursor=fu?fu.id:ORDER_IDS[0]; S.step="form"; render(); scrollTop(); },text:"Começar"}),
+      el("p",{class:"note",style:"margin-top:14px",text:"Protótipo — voz e busca de endereço funcionam no app completo."})
+    ])
+  ]) ]) ]);
+  mount([header(false), main]);
+}
+function missing(){ return orderVisible().filter(function(f){ return S.skipped[f.id] || !answered(f); }); }
+function renderReview(){
+  var miss=missing();
+  var groups=ALL_SECTIONS.map(function(s){ return {title:s.title, fields:miss.filter(function(f){ return s.fields.indexOf(f)>=0; })}; }).filter(function(g){ return g.fields.length; });
+  var body=el("div",{},[
+    el("h2",{style:"font-family:var(--display);font-size:26px;margin:0 0 4px",text:"Revisão"}),
+    el("p",{style:"color:var(--muted);margin:0 0 18px",text: miss.length?"Você pulou ou deixou em branco alguns itens. Quer completar?":"Tudo respondido! Pode enviar."})
+  ]);
+  groups.forEach(function(g){ var gel=el("div",{class:"review-group"},[ el("h3",{text:g.title}) ]); var ul=el("div",{style:"display:flex;flex-direction:column;gap:8px"}); g.fields.forEach(function(f){ ul.appendChild(el("div",{class:"card review-item"},[ el("span",{style:"font-size:14px",text:f.label}), el("button",{class:"linkish",style:"color:var(--primary);text-decoration:none;font-weight:600",onClick:function(){ S.cursor=f.id; S.step="form"; render(); scrollTop(); },text:"Responder"}) ])); }); gel.appendChild(ul); body.appendChild(gel); });
+  var footer=el("div",{class:"footer"},[ el("div",{class:"foot-row gutter",style:"gap:12px;padding-block:12px"},[
+    el("button",{class:"btn btn-ghost",onClick:function(){ S.step="form"; render(); },text:"Voltar"}),
+    el("button",{class:"btn btn-primary",style:"flex:1",onClick:function(){ S.step="done"; render(); scrollTop(); },text:"Enviar para a nutricionista"})
+  ]) ]);
+  var main=el("main",{},[ el("div",{class:"wrap gutter",style:"padding-bottom:110px"},[body]) ]);
+  mount([header(false), main, footer]);
+}
+function renderDone(){
+  var main=el("main",{},[ el("div",{class:"wrap gutter"},[ el("div",{class:"center-screen"},[
+    el("div",{class:"card",style:"padding:30px;text-align:center"},[
+      el("p",{style:"font-size:40px;margin:0 0 6px",text:"🌿"}),
+      el("h2",{style:"font-family:var(--display);font-size:26px;margin:0 0 8px",text:"Tudo certo, obrigado!"}),
+      el("p",{style:"color:var(--muted);margin:0 0 18px",text:"Suas respostas foram salvas neste navegador. No app completo, elas seguem para a nutricionista antes da consulta."}),
+      el("button",{class:"linkish",onClick:function(){ S.step="review"; render(); },text:"Voltar à revisão"})
+    ])
+  ]) ]) ]);
+  mount([header(false), main]);
+}
+
+/* ---------- mount + render ---------- */
+function mount(nodes){
+  // preserve focus id + caret across re-render
+  var act=document.activeElement, fid=act&&act.id, ss=act&&("selectionStart" in act)?act.selectionStart:null;
+  app.innerHTML=""; nodes.forEach(function(n){ if(n) app.appendChild(n); });
+  if(fid){ var e2=document.getElementById(fid); if(e2){ try{ e2.focus({preventScroll:true}); if(ss!=null && "setSelectionRange" in e2) e2.setSelectionRange(ss,ss); }catch(e){} } }
+}
+function render(){
+  if(S.step==="intro") return renderIntro();
+  if(S.step==="review") return renderReview();
+  if(S.step==="done") return renderDone();
+  return S.mode==="chat" ? renderChat() : renderFocus();
+}
+
+/* Global Enter for focus mode (advance) */
+window.addEventListener("keydown",function(e){
+  if(S.step!=="form"||S.mode!=="focus") return;
+  var tag=(document.activeElement&&document.activeElement.tagName||"").toLowerCase();
+  var cur=currentField(); if(!cur) return;
+  var isChoice=["toggle","chips-single","radio","select"].indexOf(cur.type)>=0;
+  if(e.key==="Enter"){ if(tag!=="textarea"){ if(!cur.required||answered(cur)){ e.preventDefault(); advance(cur.id); } } return; }
+  if(tag==="input"||tag==="textarea"||tag==="select") return;
+  if(isChoice){ var opts=fieldOptions(cur); var code=e.key.toLowerCase().charCodeAt(0)-97; if(code>=0&&code<opts.length){ var op=opts[code]; if(op.value==="__other"){ setAnswer(cur.id,"__other"); render(); } else { setAnswer(cur.id,op.value); advance(cur.id); } } }
+});
+
+render();
+</script>
+</body>
+</html>
