@@ -3,6 +3,17 @@ import { getTranscribeProvider } from '@/lib/transcribe/provider';
 
 const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
 
+// Diagnostic: shows which provider the live build sees and whether a key is
+// present (booleans only — never the key value). Visit /api/transcribe.
+export async function GET() {
+  return NextResponse.json({
+    provider: (process.env.TRANSCRIBE_PROVIDER || 'mock').toLowerCase(),
+    hasGroqKey: !!process.env.GROQ_API_KEY,
+    hasOpenAIKey: !!process.env.OPENAI_API_KEY,
+    build: process.env.COMMIT_REF || null,
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const form = await req.formData();
