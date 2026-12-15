@@ -11,6 +11,7 @@ import { ptBR } from '@/lib/i18n';
 import { lookupCep } from '@/lib/utils/viacep';
 import { maskCEP, maskCPF, maskPhoneBR } from '@/lib/utils/format';
 import { ScaleControl } from '@/components/shared/ScaleControl';
+import { MicButton } from '@/components/shared/MicButton';
 
 const t = ptBR.field;
 
@@ -19,32 +20,44 @@ export function FieldInput({ field }: { field: Field }) {
   const setAnswer = useFormStore((s) => s.setAnswer);
   const toggleChip = useFormStore((s) => s.toggleChip);
 
+  // Dictation appends recognized speech to whatever is already typed.
+  const appendText = (text: string) => {
+    const current = ((value as string) ?? '').trim();
+    setAnswer(field.id, current ? `${current} ${text}` : text);
+  };
+
   switch (field.type) {
     case 'text':
     case 'email':
       return (
-        <input
-          className="input"
-          type={field.type === 'email' ? 'email' : 'text'}
-          inputMode={field.type === 'email' ? 'email' : 'text'}
-          value={(value as string) ?? ''}
-          placeholder={field.placeholder ?? t.typeHere}
-          aria-label={field.label}
-          onChange={(e) => setAnswer(field.id, e.target.value)}
-        />
+        <div>
+          <input
+            className="input"
+            type={field.type === 'email' ? 'email' : 'text'}
+            inputMode={field.type === 'email' ? 'email' : 'text'}
+            value={(value as string) ?? ''}
+            placeholder={field.placeholder ?? t.typeHere}
+            aria-label={field.label}
+            onChange={(e) => setAnswer(field.id, e.target.value)}
+          />
+          {field.mic && <MicButton onAppend={appendText} fieldLabel={field.label} />}
+        </div>
       );
 
     case 'textarea':
       return (
-        <textarea
-          className="input"
-          rows={4}
-          value={(value as string) ?? ''}
-          placeholder={field.placeholder ?? t.typeHere}
-          aria-label={field.label}
-          style={{ resize: 'vertical' }}
-          onChange={(e) => setAnswer(field.id, e.target.value)}
-        />
+        <div>
+          <textarea
+            className="input"
+            rows={4}
+            value={(value as string) ?? ''}
+            placeholder={field.placeholder ?? t.typeHere}
+            aria-label={field.label}
+            style={{ resize: 'vertical' }}
+            onChange={(e) => setAnswer(field.id, e.target.value)}
+          />
+          {field.mic && <MicButton onAppend={appendText} fieldLabel={field.label} />}
+        </div>
       );
 
     case 'tel':

@@ -43,6 +43,23 @@ export const ptBR = {
     skipped: 'Pulado',
     cleared: 'Limpo',
   },
+  mic: {
+    start: 'Ditar',
+    stop: 'Parar',
+    listening: 'Ouvindo…',
+    transcribing: 'Transcrevendo…',
+    tapToStop: 'Toque para parar',
+    retry: 'Tentar de novo',
+    typeInstead: 'Prefiro digitar',
+    errors: {
+      permission: 'Não consegui acessar o microfone. Você pode liberar o acesso ou simplesmente digitar.',
+      'no-speech': 'Não ouvi nada. Pode tentar de novo?',
+      network: 'Sem conexão para transcrever agora. Seu áudio foi guardado — toque em tentar de novo.',
+      capture: 'Não encontrei um microfone. Pode digitar sua resposta.',
+      unsupported: 'Seu navegador não suporta voz aqui. Pode digitar normalmente.',
+      unknown: 'Algo deu errado com o microfone. Pode digitar sua resposta.',
+    },
+  },
   tracker: {
     nothingHere: 'Nada disso',
     total: 'Total',

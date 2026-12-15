@@ -181,6 +181,11 @@ body {
   color: var(--primary);
 }
 
+@keyframes micpulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
