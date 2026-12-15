@@ -23,11 +23,14 @@ interface FormState {
   answers: AnswerMap;
   skipped: Record<string, true>;
   mode: Mode;
+  /** Read questions aloud (speechSynthesis). Off by default. */
+  ttsEnabled: boolean;
   /** Field id the client is currently "at", for keep-your-place on mode switch. */
   cursor: string | null;
   _hydrated: boolean;
 
   setMode: (m: Mode) => void;
+  setTts: (on: boolean) => void;
   setCursor: (id: string | null) => void;
   setAnswer: (id: string, value: AnswerValue | undefined) => void;
   clearAnswer: (id: string) => void;
@@ -62,10 +65,12 @@ export const useFormStore = create<FormState>()(
       answers: {},
       skipped: {},
       mode: 'survey',
+      ttsEnabled: false,
       cursor: null,
       _hydrated: false,
 
       setMode: (mode) => set({ mode }),
+      setTts: (ttsEnabled) => set({ ttsEnabled }),
       setCursor: (cursor) => set({ cursor }),
 
       setAnswer: (id, value) =>
@@ -144,6 +149,7 @@ export const useFormStore = create<FormState>()(
         answers: s.answers,
         skipped: s.skipped,
         mode: s.mode,
+        ttsEnabled: s.ttsEnabled,
         cursor: s.cursor,
       }),
       onRehydrateStorage: () => (state) => {
