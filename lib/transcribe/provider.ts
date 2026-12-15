@@ -69,9 +69,38 @@ const openaiProvider: TranscribeProvider = {
   },
 };
 
+// --- Groq Whisper adapter (free tier, OpenAI-compatible) -------------------
+const groqProvider: TranscribeProvider = {
+  name: 'groq',
+  async transcribe({ audio, mimeType, language }) {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) throw new Error('GROQ_API_KEY not set');
+    const model = process.env.TRANSCRIBE_MODEL || 'whisper-large-v3-turbo';
+
+    const form = new FormData();
+    const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+    form.append('file', new Blob([audio], { type: mimeType }), `audio.${ext}`);
+    form.append('model', model);
+    form.append('language', language.split('-')[0]); // "pt-BR" -> "pt"
+
+    const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      throw new Error(`Transcription provider error ${res.status}: ${detail.slice(0, 200)}`);
+    }
+    const data = (await res.json()) as { text?: string };
+    return { text: data.text ?? '' };
+  },
+};
+
 const PROVIDERS: Record<string, TranscribeProvider> = {
   mock: mockProvider,
   openai: openaiProvider,
+  groq: groqProvider,
 };
 
 export function getTranscribeProvider(): TranscribeProvider {
