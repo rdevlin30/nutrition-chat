@@ -5,18 +5,18 @@ import { useFormStore, skippedOrMissing } from '@/lib/store/useFormStore';
 import { ptBR } from '@/lib/i18n';
 
 interface Props {
-  onNavigate: (index: number) => void;
+  onEditField: (fieldId: string) => void;
+  onBack: () => void;
   onSubmit: () => void;
 }
 
-export function ReviewScreen({ onNavigate, onSubmit }: Props) {
+export function ReviewScreen({ onEditField, onBack, onSubmit }: Props) {
   const answers = useFormStore((s) => s.answers);
   const skipped = useFormStore((s) => s.skipped);
   const missing = skippedOrMissing(answers, skipped);
 
   // Group missing by section (in schema order).
-  const groups = SECTIONS.map((s, i) => ({
-    index: i,
+  const groups = SECTIONS.map((s) => ({
     title: s.title,
     fields: missing.filter((f) => s.fields.some((sf) => sf.id === f.id)),
   })).filter((g) => g.fields.length > 0);
@@ -29,7 +29,7 @@ export function ReviewScreen({ onNavigate, onSubmit }: Props) {
       <p className="mb-6 text-muted">{allDone ? ptBR.review.allDone : ptBR.review.someSkipped}</p>
 
       {groups.map((g) => (
-        <div key={g.index} className="mb-5">
+        <div key={g.title} className="mb-5">
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{g.title}</h3>
           <ul className="flex flex-col gap-2">
             {g.fields.map((f) => (
@@ -38,7 +38,7 @@ export function ReviewScreen({ onNavigate, onSubmit }: Props) {
                 <button
                   type="button"
                   className="shrink-0 text-sm font-semibold text-primary"
-                  onClick={() => onNavigate(g.index)}
+                  onClick={() => onEditField(f.id)}
                 >
                   {ptBR.review.goTo}
                 </button>
@@ -53,7 +53,7 @@ export function ReviewScreen({ onNavigate, onSubmit }: Props) {
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 pt-3">
-          <button type="button" className="btn btn-ghost" onClick={() => onNavigate(SECTIONS.length - 1)}>
+          <button type="button" className="btn btn-ghost" onClick={onBack}>
             {ptBR.nav.back}
           </button>
           <button type="button" className="btn btn-primary flex-1" onClick={onSubmit}>

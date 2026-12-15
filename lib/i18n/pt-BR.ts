@@ -72,6 +72,15 @@ export const ptBR = {
     'Quase lá — obrigado pela paciência. 🙌',
     'Prontinho mais uma etapa. ✨',
   ],
+  focus: {
+    ok: 'OK',
+    pressEnter: 'pressione Enter ↵',
+    question: 'Pergunta',
+    prev: 'Pergunta anterior',
+    next: 'Próxima pergunta',
+    multiHint: 'Pode escolher mais de uma',
+    chooseHint: 'Escolha uma opção',
+  },
   chat: {
     inputPlaceholder: 'Escreva ou use o microfone…',
     send: 'Enviar',
